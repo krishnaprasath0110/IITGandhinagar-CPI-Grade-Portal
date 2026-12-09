@@ -3,6 +3,7 @@ import { STUDENTS } from './data.js';
 import {
   EVENTS, EXAMS, TOTAL_CREDITS, CPI_MAX, SUBJECTS, SCALE, GRADE_COLOR,
   round, gradeFor, PLACEMENT, DIPLOMA, mean, quantile, pctBelow, rankOf,
+  examPercentileSummaries,
   eventResult, creditState, sumMarks, partialMarks, compute,
   pctColor, pctPillCls, DEFAULT_CFG, statusOf, statusCls, evColor
 } from './model.js';
@@ -292,6 +293,7 @@ function ClassOverview({all, cutoff, setCutoff, openStudent, cfg}){
   const incomplete=all.filter(a=>!a.complete);
   const cutEv=EVENTS[cutoff];
   const cpis=graded.map(a=>a.cpiEarned), shares=graded.map(a=>a.share), marks=graded.map(a=>a.marksPct);
+  const percentileSummaries=examPercentileSummaries(all.map(a=>a.raw));
   const count={Comfortable:0,"Near the 7.00 line":0,"Below the 7.00 line":0,"Below the 6.00 line":0};
   graded.forEach(a=>count[statusOf(a.share,cfg)]++);
   const below6backlog=graded.filter(a=>statusOf(a.share,cfg)==="Below the 6.00 line"&&a.creditsEarned<a.creditsUnlocked).length;
@@ -336,6 +338,28 @@ function ClassOverview({all, cutoff, setCutoff, openStudent, cfg}){
           meta={"near 7.00: "+count["Near the 7.00 line"]+" · below 7.00: "+count["Below the 7.00 line"]}/>
         <StatCard label="Below 6.00 line" value={count["Below the 6.00 line"]} color="c-red"
           meta={"with a backlog: "+below6backlog}/>
+      </div>
+
+      <div className="card pad" style={{marginBottom:16}}>
+        <h3 className="panel-title">Exam Percentile Summary</h3>
+        <p className="panel-sub">Raw marks at P20, P50, P70 and P90 for each component with entered marks. Student count is cumulative: valid students with marks at or below the percentile mark.</p>
+        {percentileSummaries.length===0
+          ? <p className="section-note" style={{marginTop:12}}>No exam or component marks are available.</p>
+          : <div className="tbl-wrap">
+            <table>
+              <thead><tr><th>Exam</th><th>Percentile</th><th className="n">Marks</th><th className="n"># Students</th></tr></thead>
+              <tbody>
+                {percentileSummaries.flatMap(summary=>summary.percentiles.map(percentile=>(
+                  <tr key={summary.key+"-"+percentile.label}>
+                    <td style={{fontWeight:600,color:"var(--head)"}}>{summary.name}</td>
+                    <td>{percentile.label}</td>
+                    <td className="n tnum">{round(percentile.marks,2)}</td>
+                    <td className="n tnum">{percentile.studentCount}</td>
+                  </tr>
+                )))}
+              </tbody>
+            </table>
+          </div>}
       </div>
 
       <div className="card pad">

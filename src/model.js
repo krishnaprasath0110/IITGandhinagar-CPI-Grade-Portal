@@ -26,6 +26,41 @@ const quantile=(arr,q)=>{if(!arr.length)return 0;const a=[...arr].sort((x,y)=>x-
 const pctBelow=(v,arr)=>arr.length?Math.round(100*arr.filter(x=>x<v).length/arr.length):0;
 const rankOf=(v,arr)=>1+arr.filter(x=>x>v).length;
 
+const MARK_FIELD_EXCLUSIONS=new Set(["roll","mock100","proj100"]);
+const MARK_FIELD_NAMES={mock:"Mock interview",gd:"Group discussion",mini:"Mini-project"};
+const MARK_PERCENTILES=[["P20",.2],["P50",.5],["P70",.7],["P90",.9]];
+const isValidMark=value=>typeof value==="number"&&Number.isFinite(value);
+const countValidMarks=values=>values.filter(isValidMark).length;
+const countStudentsAtOrBelow=(validMarks, percentileMark)=>validMarks.filter(mark=>mark<=percentileMark).length;
+const markFieldName=key=>MARK_FIELD_NAMES[key]||key
+  .replace(/([a-z0-9])([A-Z])/g,"$1 $2")
+  .replace(/[_-]+/g," ")
+  .replace(/\b\w/g,char=>char.toUpperCase());
+
+function examPercentileSummaries(students){
+  const fields=new Set(students.flatMap(student=>Object.keys(student)));
+  return [...fields]
+    .filter(key=>!MARK_FIELD_EXCLUSIONS.has(key))
+    .map(key=>{
+      const marks=students.map(student=>student[key]);
+      const validMarks=marks.filter(isValidMark);
+      return {
+        key,
+        name:markFieldName(key),
+        studentCount:countValidMarks(marks),
+        percentiles:MARK_PERCENTILES.map(([label,q])=>{
+          const percentileMarks=quantile(validMarks,q);
+          return {
+            label,
+            marks:percentileMarks,
+            studentCount:countStudentsAtOrBelow(validMarks,percentileMarks),
+          };
+        }),
+      };
+    })
+    .filter(summary=>summary.studentCount>0);
+}
+
 function eventResult(s,ev){
   if(ev.key==="build1"){
     if(s.mock==null||s.gd==null||s.mini==null) return {entered:false};
@@ -87,6 +122,7 @@ const evColor=ev=> ev.type==="exam"?"#7C3AED": ev.type==="capstone"?"#16A34A":"#
 export {
   EVENTS, EXAMS, TOTAL_CREDITS, CPI_MAX, SUBJECTS, SCALE, GRADE_COLOR,
   round, gradeFor, PLACEMENT, DIPLOMA, mean, quantile, pctBelow, rankOf,
+  examPercentileSummaries,
   eventResult, creditState, sumMarks, partialMarks, compute,
   pctColor, pctPillCls, DEFAULT_CFG, statusOf, statusCls, evColor
 };

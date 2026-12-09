@@ -49,6 +49,12 @@ dist/               prebuilt production output
 - **Change the roster / marks**: `src/data.js`. Each learner is
   `{ roll, name, email, mock, gd, mini, mock100, proj100 }` where `mock` is out of 30, `gd` out of 30,
   `mini` out of 40 (the `*100` fields are the raw LMS values, kept for reference).
+- **Class Overview exam percentiles**: the summary discovers numeric mark fields in the student
+  records, excludes `roll`, `mock100`, and `proj100`, and uses the existing `quantile()` interpolation
+  for P20, P50, P70, and P90. Its `# Students` value is cumulative: the number of valid numeric
+  marks at or below that percentile's calculated mark (including zero; excluding missing and invalid
+  values). New numeric mark fields are included automatically; add them consistently to student
+  records and exclude any new non-mark numeric fields in `src/model.js`.
 - **Adjust the look**: `src/styles.css`.
 - The **7.00 / 6.00 lines, comfort buffer and trend band** are editable live in the Settings tab;
   their defaults are `DEFAULT_CFG` in `src/model.js`.
